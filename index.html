@@ -330,7 +330,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 </div></div>
 <div class="sheet" id="sheet" hidden><div>
   <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:14px">
-    <div><div class="ph"><img id="shImg" alt="" referrerpolicy="no-referrer"></div><button class="ghost" id="shOrig" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px" hidden>Ver foto original</button></div>
+    <div><div class="ph"><img id="shImg" alt="" referrerpolicy="no-referrer"></div><button class="ghost" id="shOrig" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px" hidden>Ver foto original</button><label class="btn alt" for="shFile" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px;display:flex;align-items:center;justify-content:center">Trocar foto</label><input type="file" id="shFile" accept="image/*" hidden></div>
     <div style="flex:1">
       <span class="lbl" style="margin-top:0">Nome</span>
       <input id="shName">
@@ -862,6 +862,12 @@ function openSheet(id){
   $("shAi").hidden=!keys().g;$("sheet").hidden=false;
 }
 $("shClose").onclick=()=>$("sheet").hidden=true;
+/* trocar a foto da peça por outra da galeria */
+$("shFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";const it=state.items.find(i=>i.id===sh);if(!f||!it)return;
+  try{const data=await shrink(f,900,.85);await putItem({...it,img:data,orig:data,thumb:"",web:0,useOrig:true,opts:[],pick:0,manual:1});refresh();openSheet(sh);toast("Foto trocada")}
+  catch(x){toast("Não consegui usar essa imagem")}
+};
 $("shFind").onsubmit=async e=>{e.preventDefault();const q=$("shQ").value.trim();if(!q)return;const it=state.items.find(i=>i.id===sh);if(!it)return;
   $("shOpts").innerHTML=`<p style="grid-column:1/-1;color:var(--soft);font-size:14px"><span class="spin"></span>Buscando…</p>`;
   const n=await withWeb({...it,orig:it.orig||it.img},q);await putItem({...n,pick:0});refresh();openSheet(sh);if(n.err)toast(n.err)};
@@ -873,7 +879,7 @@ $("shSave").onclick=async()=>{
   let n={...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:"",err:"",pick:0};
   await putItem(n);refresh();
   const changed=n.brand!==(it.brand||"")||n.name!==it.name;
-  if((changed||!n.web)&&keys().s){toast("Peça atualizada. Buscando a foto certa…");
+  if((changed||!n.web)&&keys().s&&!n.manual){toast("Peça atualizada. Buscando a foto certa…");
     const q=[n.brand&&!norm(n.name).includes(norm(n.brand))?n.brand:"",n.name,n.tone||n.color].filter(Boolean).join(" ");
     n=await withWeb({...n,orig:n.orig||n.img,model:changed?"":n.model,hint:changed?[n.brand,n.name].join(" "):n.hint},q);if(n.opts?.length&&changed&&!n.checked)n=await refine(n,[n.brand,n.name].join(" "));
     await putItem(n);refresh()}else toast("Peça atualizada");
@@ -1391,7 +1397,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18a";
+const VER="2026-12-18b";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
