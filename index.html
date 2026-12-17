@@ -151,6 +151,7 @@ button .spin{border-color:currentColor;border-right-color:transparent}
 .perfCard .ph{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#fff}.perfCard .ph img{width:100%;height:100%;object-fit:contain}
 .perfAlt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.perfAlt b{font-size:15px}.perfAlt.bad{opacity:.75}
 .fam{display:inline-block;background:color-mix(in srgb,var(--fc) 18%,#fff);color:color-mix(in srgb,var(--fc) 70%,#000);border:1.5px solid var(--fc);font-weight:800;font-size:13px;padding:1px 9px;border-radius:999px;line-height:1.5}
+.row.manual{gap:8px;flex-wrap:wrap}.row.manual .btn,.row.manual button{font-size:14px;min-height:40px;padding:6px 14px;display:inline-flex;align-items:center;text-decoration:none}
 .swapBtn small{display:block;font-weight:600;opacity:.85;font-size:14px;margin-top:2px}
 .alts{margin-top:12px;background:var(--bg);border-radius:18px;padding:12px}
 .alts b{font-size:15px}
@@ -350,6 +351,9 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
     <div class="opts" id="shOpts"></div>
     <form class="ask" id="shFind" style="margin-top:10px"><input id="shQ" placeholder="Buscar outra: ex. Casio F-91W prata" aria-label="Buscar outra foto"><button class="alt" type="submit">Buscar</button></form>
   </div>
+  <span class="lbl">Pôr a foto você mesmo</span>
+  <p style="font-size:14px;color:var(--soft);margin:0 0 8px">Abra o Google Imagens, segure o dedo na foto certa e toque em Copiar. Volte aqui e toque em Colar foto. Ou use um print da loja.</p>
+  <div class="row manual"><a class="btn alt" id="shG" target="_blank" rel="noopener">Abrir Google Imagens</a><button type="button" class="alt" id="shPaste">Colar foto</button><label class="btn alt" for="shFile">Print da galeria</label><input type="file" id="shFile" accept="image/*" hidden></div>
   <span class="lbl">Cor</span>
   <select id="shColor"></select>
   <span class="lbl">Clima</span>
@@ -368,6 +372,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <div class="row" style="justify-content:space-between"><h2 style="font-size:24px;margin:0">Configurações</h2><button class="ghost" id="cfgClose" type="button">Fechar</button></div>
   <div class="cfgq">
     <button class="alt" id="updBtn" type="button">Atualizar o app</button>
+    <button class="alt" id="testImg" type="button">Testar busca de fotos</button>
   </div>
   <p id="cfgMsg" style="font-size:14px;margin-top:10px"></p>
   <details class="fold"><summary>Mais opções</summary>
@@ -859,6 +864,7 @@ function openSheet(id){
   $("shImg").dataset.fb=it.web&&!it.useOrig?JSON.stringify([it.thumb,it.orig].filter(Boolean)):"[]";$("shImg").src=pic(it);$("shImg").className=picCls(it);$("shName").value=ready(it)?it.name:"";$("shBrand").value=it.brand||"";
   $("shHint").value="";$("shOrig").hidden=!it.web||!!it.textOnly;$("shOrig").textContent=it.useOrig?"Usar foto da internet":"Usar minha foto";
   $("shWeb").hidden=!keys().s;$("shQ").value=it.q||[it.brand,it.name].filter(Boolean).join(" ");
+  $("shG").href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent((it.q||[it.brand,it.name].filter(Boolean).join(" "))+" fundo branco");
   $("shOpts").innerHTML=(it.opts||[]).map((o,k)=>`<button type="button" data-o="${k}" aria-pressed="${!it.useOrig&&o.u===it.img}" title="${esc(o.s)}"><img alt="Opção ${k+1}" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("");
   $("shOpts").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>choose(sh,+b.dataset.o));
   $("shType").value=typeOf(it)||"camiseta";$("shColor").value=it.color||"preto";
@@ -866,6 +872,33 @@ function openSheet(id){
   $("shAi").hidden=!keys().g;$("sheet").hidden=false;
 }
 $("shClose").onclick=()=>$("sheet").hidden=true;
+/* foto manual: colar do Google Imagens ou print da galeria */
+async function setManual(blob){
+  const it=state.items.find(i=>i.id===sh);if(!it||!blob)return;
+  try{const data=await shrink(blob,900,.85);await putItem({...it,img:data,thumb:"",web:1,useOrig:false,manual:1,pick:0,orig:it.orig||it.img});refresh();openSheet(sh);toast("Foto trocada")}
+  catch(e){toast("Não consegui usar essa imagem")}
+}
+$("shPaste").onclick=async()=>{
+  try{const list=await navigator.clipboard.read();for(const c of list){const ty=c.types.find(t=>t.startsWith("image/"));if(ty)return setManual(await c.getType(ty))}
+    const txt=await navigator.clipboard.readText().catch(()=>"");if(/^https?:\/\//.test(txt.trim())){const r=await fetch(txt.trim()).catch(()=>null);if(r&&r.ok)return setManual(await r.blob())}
+    toast("Não achei foto copiada. No Google, segure o dedo na foto e toque em Copiar")}
+  catch(e){toast("Permita colar, ou use Print da galeria")}
+};
+$("shFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setManual(f)};
+$("testImg").onclick=async e=>{
+  const b=e.currentTarget,m=$("cfgMsg");b.disabled=true;m.textContent="Testando…";
+  try{
+    if(!keys().s){m.textContent="Falta a chave do Serper (em Chaves da IA).";return}
+    const r=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":keys().s,"Content-Type":"application/json"},body:JSON.stringify({q:"tênis Nike Air Force 1 branco",num:10,gl:"br",hl:"pt-br"})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){m.textContent=`A busca recusou (erro ${r.status}): ${String(d.message||"").slice(0,120)||"chave inválida ou créditos do Serper acabaram"}. Veja seus créditos em serper.dev.`;return}
+    const im=(d.images||[]).filter(x=>/^https:/.test(x.thumbnailUrl||x.imageUrl||""));
+    if(!im.length){m.textContent="A busca respondeu, mas sem fotos.";return}
+    const ok=await new Promise(res=>{const i=new Image();i.referrerPolicy="no-referrer";i.onload=()=>res(1);i.onerror=()=>res(0);i.src=im[0].thumbnailUrl||im[0].imageUrl;setTimeout(()=>res(0),8000)});
+    m.textContent=ok?`Busca funcionando: achou ${im.length} fotos e elas carregam. Se uma peça ficou sem foto, abra a peça e use Buscar ou Colar foto.`:`A busca achou ${im.length} fotos, mas elas não carregaram no celular. Me mande um print desta mensagem.`;
+  }catch(x){m.textContent="Sem conexão com a busca: "+String(x?.message||x).slice(0,100)}
+  finally{b.disabled=false}
+};
 $("shFind").onsubmit=async e=>{e.preventDefault();const q=$("shQ").value.trim();if(!q)return;const it=state.items.find(i=>i.id===sh);if(!it)return;
   $("shOpts").innerHTML=`<p style="grid-column:1/-1;color:var(--soft);font-size:14px"><span class="spin"></span>Buscando…</p>`;
   const n=await withWeb({...it,orig:it.orig||it.img},q);await putItem({...n,pick:0});refresh();openSheet(sh);if(n.err)toast(n.err)};
@@ -1395,7 +1428,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-17y";
+const VER="2026-12-17z";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
