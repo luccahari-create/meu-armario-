@@ -735,12 +735,8 @@ async function work(id,hint=""){{
   await putItem(next);refresh();
   let query=q||[tags.brand,tags.model,tags.name].filter(Boolean).join(" ");
   if(hint&&!norm(query).includes(norm(hint)))query=`${hint} ${typeName(tags.type).split(" ")[0].replace(/s$/,"")} ${tags.tone||tags.color}`;
-  /* a marca entra sempre na busca, mesmo quando a IA não a leu na foto */
-  if(tags.brand&&!norm(query).includes(norm(tags.brand)))query=`${tags.brand} ${query}`;
   next=await withWeb(next,query);
   if(next.opts?.length&&!next.checked)next=await refine(next,hint);
-  /* sem marca lida pela IA e sem marca digitada: avisa pra pessoa informar */
-  next.needBrand=!next.brand&&!hint&&!next.textOnly?1:0;
   next.status="";
   await putItem(next);
   delete local[id];delete hi[id];refresh();
@@ -766,7 +762,7 @@ const famOf=p=>{const f=norm(p.fam||"");return FAMS.find(([re])=>new RegExp(re).
 const famChip=p=>{const f=famOf(p);return f?`<span class="fam" style="--fc:${f[2]}">${esc(f[1])}</span>`:""};
 const INT=["","Leve","Média","Forte"],PT={dia:"Dia",noite:"Noite",ambos:"Dia e noite"};
 function card(i){
-  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:i.needBrand?`<span class="tag bad">Falta a marca</span>`:"";
+  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
   const sub=ready(i)&&i.cat==="perf"?`<span>${famChip(i)} ${esc([PT[i.ptime],INT[i.inten]].filter(Boolean).join(" · "))}</span>`:ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
@@ -874,7 +870,7 @@ $("shSave").onclick=async()=>{
   const it=state.items.find(i=>i.id===sh);if(!it)return;
   const ty=TYPES.find(t=>t[0]===$("shType").value);
   $("sheet").hidden=true;
-  let n={...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:"",err:"",pick:0,needBrand:0};
+  let n={...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:"",err:"",pick:0};
   await putItem(n);refresh();
   const changed=n.brand!==(it.brand||"")||n.name!==it.name;
   if((changed||!n.web)&&keys().s){toast("Peça atualizada. Buscando a foto certa…");
