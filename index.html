@@ -687,7 +687,10 @@ Responda JSON: {"r":[{"i":1,"m":3,"p":true,"f":true}],"n":"","b":"","fa":"","s":
   }catch(e){return opts}
 }
 /* imagens da internet: se uma não carregar, tenta a miniatura e depois a sua foto */
-document.addEventListener("error",e=>{const t=e.target;if(t.tagName!=="IMG"||!t.dataset.fb)return;let l=[];try{l=JSON.parse(t.dataset.fb)}catch(x){}const n=l.shift();t.dataset.fb=JSON.stringify(l);if(n)t.src=n},true);
+/* foto da internet que falhou: fixa de vez a que funciona, pra não ficar alternando */
+function pinPhoto(bad){const it=state.items.find(i=>i.web&&!i.useOrig&&(i.img===bad||i.thumb===bad));if(!it)return;
+  if(it.img===bad&&it.thumb&&it.thumb!==bad)putItem({...it,img:it.thumb,thumb:""});else putItem({...it,useOrig:true})}
+document.addEventListener("error",e=>{const t=e.target;if(t.tagName!=="IMG"||!t.dataset.fb)return;try{pinPhoto(t.getAttribute("src"))}catch(x){}let l=[];try{l=JSON.parse(t.dataset.fb)}catch(x){}const n=l.shift();t.dataset.fb=JSON.stringify(l);if(n)t.src=n},true);
 const pic=i=>local[i.id]||(i.web&&!i.useOrig?i.img:(i.orig||i.img));
 const picCls=i=>!local[i.id]&&i.web&&!i.useOrig?"cut":"";
 const fb=i=>i.web&&!i.useOrig?esc(JSON.stringify([i.thumb,i.orig].filter(Boolean))):"[]";
@@ -1420,7 +1423,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18d";
+const VER="2026-12-18e";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
