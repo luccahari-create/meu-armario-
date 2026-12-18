@@ -1006,8 +1006,9 @@ function diverse(out,want){
 }
 /* estilista com IA: monta os looks como uma pessoa de moda montaria */
 const STYLE=`ESTRUTURA
-- Um look é: parte de cima + parte de baixo (ou vestido) + calçado + os acessórios do armário que combinarem (relógio, boné, bolsa, óculos, cinto...). Acessório é parte do look, não um extra: coloque sempre que tiver um que combine.
-- No máximo 1 acessório de cada tipo (1 relógio, 1 boné, 1 bolsa). O acessório segue a cor e a formalidade do look: boné só em look casual, praia ou esportivo; relógio de metal ou couro vai bem em quase tudo.
+- Um look é: parte de cima + parte de baixo (ou vestido) + calçado. Acessório (relógio, boné, bolsa, óculos, cinto...) é OPCIONAL: só coloque quando ele realmente melhora o look pra essa ocasião. Não é pra usar tudo do armário nem completar o look por completar: vários looks ficam melhores sem boné, sem relógio, sem nada.
+- No máximo 1 acessório de cada tipo. O acessório segue a cor e a formalidade do look: boné só em look casual, praia ou esportivo, e nem sempre.
+- Calçado: escolha o que a ocasião pede (sapato, mocassim, bota, sandália, chinelo, tênis). Não use tênis por padrão: varie o calçado entre os looks quando o armário tiver opções.
 - Casaco, jaqueta, suéter ou moletom por cima só com frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
 
 TEORIA DE COR
@@ -1089,7 +1090,7 @@ function addAcc(parts,t,cond,occ,usedAcc){
     if(have.has(ty))return;
     const base=score(cur,t,cond,occ);
     const best=accs.filter(i=>typeOf(i)===ty).map(i=>({i,s:score([...cur,i],t,cond,occ)-(usedAcc[i.id]||0)*.8})).sort((a,b)=>b.s-a.s)[0];
-    if(best&&best.s>=base-1.5){cur.push(best.i);usedAcc[best.i.id]=(usedAcc[best.i.id]||0)+1}
+    if(best&&best.s>base+1){cur.push(best.i);usedAcc[best.i.id]=(usedAcc[best.i.id]||0)+1}
   });
   return cur;
 }
@@ -1097,7 +1098,9 @@ function groupLooks(cands,t,cond,occ){
   const out=[];
   const tryAdd=o=>{
     o.alts=o.alts||{};
-    for(const g of out){const d=diffOf(o,g),d2=diffOf(g,o);if(d.length<2&&d2.length<2){if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&from.id!==baseId)addAlt(g.alts,from,d[0])}return}}
+    for(const g of out){const d=diffOf(o,g),d2=diffOf(g,o);if(d.length<2&&d2.length<2){if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&from.id!==baseId)addAlt(g.alts,from,d[0])}return}
+      /* a mesma roupa (fora a base e o calçado) não aparece em dois looks */
+      if(o.parts.some(p=>p.id!==baseId&&p.cat!=="shoes"&&p.cat!=="acc"&&p.cat!=="perf"&&g.parts.some(q=>q.id===p.id)))return}
     /* peça base é sempre o destaque; sem base, cada look tem um destaque diferente e ele não volta em outro look */
     const b=baseId&&o.parts.find(p=>p.id===baseId);
     if(b)o.hero=b;
@@ -1113,7 +1116,7 @@ function groupLooks(cands,t,cond,occ){
   const rest=[];
   cands.forEach(o=>{const n=out.length;const before=rest.length;tryAdd(o);if(out.length===n&&rest.length===before)rest.push(o)});
   const usedAcc={};out.forEach(o=>{o.parts.filter(p=>p.cat==="acc").forEach(p=>usedAcc[p.id]=(usedAcc[p.id]||0)+1)});
-  out.forEach(o=>{o.parts=addAcc(o.parts,t,cond,occ,usedAcc)});
+  out.forEach(o=>{if(!o.sc)o.parts=addAcc(o.parts,t,cond,occ,usedAcc)});
   const perfs=state.items.filter(i=>i.cat==="perf"&&ready(i));const usedP={};
   if(perfs.length)out.forEach(o=>{
     if(o.parts.some(p=>p.cat==="perf"))return;
@@ -1128,9 +1131,17 @@ function groupLooks(cands,t,cond,occ){
     const base=score(o.parts,t,cond,occ);
     o.parts.forEach(p=>{
       if(p.id===baseId||p.cat==="perf"||(o.alts[p.id]||[]).length>=3)return;
-      state.items.filter(i=>ready(i)&&sameKind(i,p)&&!o.parts.includes(i)).map(i=>({i,s:score(o.parts.map(q=>q===p?i:q),t,cond,occ)-(usedIds.has(i.id)?1:0)})).filter(x=>x.s>=base-1.5).sort((a,b)=>b.s-a.s).slice(0,2).forEach(x=>addAlt(o.alts,p,x.i));
+      state.items.filter(i=>ready(i)&&sameKind(i,p)&&!o.parts.includes(i)&&!usedIds.has(i.id)).map(i=>({i,s:score(o.parts.map(q=>q===p?i:q),t,cond,occ)})).filter(x=>x.s>=base-1.5).sort((a,b)=>b.s-a.s).slice(0,2).forEach(x=>addAlt(o.alts,p,x.i));
     });
   });
+  /* "ou": nunca uma peça que já está em outro look */
+  const altUsed=new Set();
+  out.forEach(o=>{const other=new Set(out.filter(g=>g!==o).flatMap(g=>g.parts.map(p=>p.id)));for(const k in o.alts){o.alts[k]=o.alts[k].filter(i=>!other.has(i.id));if(!o.alts[k].length)delete o.alts[k]}
+    /* só UMA outra opção por look: uma peça (de preferência a de cima ou a de baixo) trocada por uma outra */
+    const pr={top:0,bottom:1,dress:2,outer:3,shoes:4};
+    const ks=Object.keys(o.alts).map(k=>o.parts.find(p=>p.id===k)).filter(p=>p&&p.cat!=="perf"&&p.cat!=="acc").sort((a,b)=>(pr[a.cat]??9)-(pr[b.cat]??9));
+    let pk=null;for(const q of ks){const op=o.alts[q.id].find(i=>!altUsed.has(i.id));if(op){pk=[q,op];break}}
+    if(pk)altUsed.add(pk[1].id);o.alts=pk?{[pk[0].id]:[pk[1]]}:{}});
   return out;
 }
 async function aiLooks(occ,t,cond,extra=""){
@@ -1150,9 +1161,10 @@ VARIEDADE (muito importante):
 ${base?`PEÇA BASE: todos os looks precisam usar a peça número ${items.indexOf(base)+1} (${base.name}). Monte o resto em volta dela, variando o que combina.`:""}
 Pense como estilista: pra cada look, confira as cores (60-30-10, temperatura, contraste) e o estilo (formalidade, estética, silhueta) antes de escolher. Descarte combinações que brigam.
 LOOKS DIFERENTES DE VERDADE:
-- Monte 5 looks. Entre dois looks, troque pelo menos 2 peças (de preferência todas). Não repita a mesma parte de cima, de baixo ou calçado em dois looks se o armário tiver outras opções${base?" (a peça base pode repetir)":""}.
-- Se duas combinações boas forem parecidas (só muda uma peça), NÃO faça dois looks: faça um só e coloque em "a" as outras peças que também funcionariam no lugar ("de": número da peça do look, "op": números das outras peças do MESMO tipo que também ficam boas).
-Monte os 5 looks, do melhor pro menos bom, usando só os números do armário. Responda JSON:
+- Monte ATÉ 5 looks, só os que são bons de verdade pra essa ocasião e clima. Se o armário não der 5 looks bons e bem diferentes, mande menos (3, 2, até 1). Nunca encha com look fraco ou parecido.
+- Cada peça de roupa (parte de cima, de baixo, vestido, casaco) aparece em UM look só${base?" (menos a peça base)":""}. Entre dois looks, tudo deve mudar; no máximo o calçado repete, e só se não houver outro que combine.
+- Se duas combinações boas forem parecidas (só muda uma peça), NÃO faça dois looks: faça um só e coloque em "a" UMA outra opção: uma peça só (de preferência a parte de cima ou a de baixo) que a pessoa pode usar no lugar ("de": número da peça do look, "op": [número da outra peça do MESMO tipo]). Só uma opção por look, não várias. Ela NÃO pode ser peça usada em outro look.
+Monte os looks, do melhor pro menos bom, usando só os números do armário. Responda JSON:
 {"l":[{"t":"nome curto do look","i":[números],"s":nota de 1 a 10,"c":"a lógica das cores em 1 frase simples (ex.: marinho e branco dão contraste limpo; o bege esquenta e o tênis branco conecta)","p":"por que o estilo funciona pra ocasião e o clima, 1 frase","d":número da peça destaque,"a":[{"de":número de uma peça do look,"op":[números de outras peças do mesmo tipo que também ficam boas]}]}]}`;
   const r=await gem([{text:prompt}],LOOKSCHEMA);
   const res=[];const seen=new Set();
@@ -1259,10 +1271,11 @@ const withRules=(ai,occ,t,cond)=>{const mk=o=>({parts:o.parts,hero:heroOf(o.part
   const strict=(build(occ,t,cond,60)||[]).map(mk);
   /* armário pequeno: se as peças da ocasião/clima não dão 5 looks, usa as outras que passam (sem roupa de frio no calor) */
   const relax=(build(occ,t,cond,60,true)||[]).map(o=>({...o,parts:fixLook(o.parts,t,cond,occ)})).filter(o=>o.parts).map(mk);
-  return [...ai,...strict,...relax]};
+  if(ai.length)return ai;
+  return [...strict,...relax]};
 function showGrouped(ai,occ,t,cond){
   const list=groupLooks(withRules(ai,occ,t,cond),t,cond,occ);if(!list.length)return false;
-  showLooks(list,(list.length<WANT?`Com as peças de agora deu ${list.length} look${list.length>1?"s":""} bem diferente${list.length>1?"s":""}; as trocas de uma peça estão no "ou". Com mais roupas eu monto 5 ou mais. `:"")+"Toque numa peça pra trocar.");
+  showLooks(list,(list.length<WANT?`${list.length} look${list.length>1?"s":""} que funciona${list.length>1?"m":""} de verdade pra essa ocasião, sem repetir roupa. `:"")+"Toque numa peça pra trocar.");
   return true;
 }
 $("gen").onclick=async()=>{
@@ -1423,7 +1436,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18e";
+const VER="2026-12-18f";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
