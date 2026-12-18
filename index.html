@@ -279,7 +279,7 @@ main>section{padding-top:20px!important}
 .sug .sugTx:empty{display:none}
 .note{border-radius:24px!important;background:var(--card)!important;border:0!important}
 #t-looks .ctl{background:var(--card)!important;border-radius:28px!important;box-shadow:none!important;padding:16px!important;gap:14px!important}
-#occPick,#condPick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+#occPick,#condPick{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden!important;overscroll-behavior:contain;touch-action:pan-x;padding-top:3px!important;padding-bottom:3px!important;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
 #occPick::-webkit-scrollbar,#condPick::-webkit-scrollbar{display:none}
 #occPick>*,#condPick>*{flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
 .addTile.drop svg{width:40px!important;height:40px!important;padding:8px!important;margin:0!important;border-radius:14px!important;background:var(--greenSoft)!important;stroke:var(--green)!important;fill:none!important;display:block!important}
@@ -328,9 +328,11 @@ main>section{padding-top:20px!important}
       <svg viewBox="0 0 24 24"><rect x="6" y="9" width="12" height="12" rx="3"/><path d="M10 9V6h4v3M9 4h6"/></svg>
       <b>Perfume</b><small>Só a foto do frasco. A IA preenche o resto.</small>
       <label class="btn" for="perfFile">Galeria</label>
+      <label class="btn alt" for="perfCam">Câmera</label>
     </div>
   </div>
   <input type="file" id="perfFile" accept="image/*" multiple hidden>
+  <input type="file" id="perfCam" accept="image/*" capture="environment" hidden>
   <form class="ask" id="txtAdd" hidden style="display:none">
     <input id="txtIn" placeholder="Ou escreva a peça: ex. polo Lacoste azul" aria-label="Escreva a peça" enterkeyhint="send">
   </form>
@@ -921,7 +923,7 @@ async function addPerfumes(files){
     toast("Perfume adicionado: "+(tags.name||""));
   }
 }
-$("perfFile").onchange=e=>{addPerfumes(e.target.files);e.target.value=""};
+$("perfFile").onchange=$("perfCam").onchange=e=>{addPerfumes(e.target.files);e.target.value=""};
 $("files").onchange=$("cam").onchange=e=>{addFiles(e.target.files);e.target.value=""};
 const drop=$("drop");
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
@@ -1524,7 +1526,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18j";
+const VER="2026-12-18k";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
