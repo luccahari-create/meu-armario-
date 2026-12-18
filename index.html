@@ -249,7 +249,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 <main>
 <section id="t-add" hidden style="padding-top:18px">
   <p hidden id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
-  <div class="note" id="keyNote" hidden>Pra IA reconhecer a peça e buscar a foto na internet, coloque suas chaves grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
+  <div class="note" id="keyNote" hidden>Pra montar looks e receber sugestões com IA, coloque sua chave grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
   <h3 class="addTitle">Adicione suas fotos</h3>
   <div class="drop" id="drop">
     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
@@ -333,19 +333,18 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
     <div><div class="ph"><img id="shImg" alt="" referrerpolicy="no-referrer"></div><button class="ghost" id="shOrig" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px" hidden>Ver foto original</button><label class="btn alt" for="shFile" style="min-height:34px;font-size:13px;padding:4px 12px;margin-top:8px;width:150px;display:flex;align-items:center;justify-content:center">Trocar foto</label><input type="file" id="shFile" accept="image/*" hidden></div>
     <div style="flex:1">
       <span class="lbl" style="margin-top:0">Nome</span>
-      <input id="shName">
+      <input id="shName" placeholder="ex.: camiseta, Vince branca">
       <span class="lbl">Marca</span>
       <input id="shBrand" placeholder="Opcional">
       <span class="lbl">Categoria</span>
       <select id="shType"></select>
     </div>
   </div>
-  <form class="ask" id="shHintF" style="margin-top:14px">
+  <form class="ask" id="shHintF" style="display:none">
     <input id="shHint" placeholder="Sabe o que é? ex.: Nike Air Max 90" aria-label="O que é a peça">
     <button class="alt" type="submit">IA refaz</button>
   </form>
-  <p style="color:var(--soft);font-size:13px;margin:6px 4px 0">Escreva o nome ou a marca e a IA busca na internet e preenche tudo sozinha.</p>
-  <div id="shWeb">
+    <div id="shWeb" style="display:none">
     <span class="lbl">Foto da internet <span style="font-weight:600">(toque na certa)</span></span>
     <div class="opts" id="shOpts"></div>
     <form class="ask" id="shFind" style="margin-top:10px"><input id="shQ" placeholder="Buscar outra: ex. Casio F-91W prata" aria-label="Buscar outra foto"><button class="alt" type="submit">Buscar</button></form>
@@ -359,7 +358,7 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
   <div class="row" style="margin-top:20px">
     <button id="shSave">Salvar</button>
     <button class="alt" id="shBase">Montar looks com esta peça</button>
-    <button class="alt" id="shAi">Analisar e buscar foto de novo</button>
+    <button class="alt" id="shAi" style="display:none">Analisar e buscar foto de novo</button>
     <button class="ghost" id="shDel" style="color:var(--warn)">Excluir</button>
     <button class="ghost" id="shClose" style="margin-left:auto">Fechar</button>
   </div>
@@ -762,8 +761,8 @@ const famOf=p=>{const f=norm(p.fam||"");return FAMS.find(([re])=>new RegExp(re).
 const famChip=p=>{const f=famOf(p);return f?`<span class="fam" style="--fc:${f[2]}">${esc(f[1])}</span>`:""};
 const INT=["","Leve","Média","Forte"],PT={dia:"Dia",noite:"Noite",ambos:"Dia e noite"};
 function card(i){
-  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Classificar</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
-  const sub=ready(i)&&i.cat==="perf"?`<span>${famChip(i)} ${esc([PT[i.ptime],INT[i.inten]].filter(Boolean).join(" · "))}</span>`:ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":esc(i.err||"Toque pra classificar")}</span>`;
+  const tag=i.status==="pending"?`<span class="tag"><span class="spin"></span>${ready(i)?"Buscando foto":"Analisando"}</span>`:i.status==="fail"||!ready(i)?`<span class="tag bad">Preencher</span>`:i.pick?`<span class="tag">Escolha a foto</span>`:"";
+  const sub=ready(i)&&i.cat==="perf"?`<span>${famChip(i)} ${esc([PT[i.ptime],INT[i.inten]].filter(Boolean).join(" · "))}</span>`:ready(i)?`<span><span class="dot" style="background:${colorOf(i.color)[1]}"></span>${esc(i.color)}${i.fabric?" · "+esc(i.fabric):""} · ${esc(WARM.find(w=>w[0]===i.warm)?.[1]||"")}</span>`:`<span>${i.status==="pending"?"A IA está olhando a foto…":"Toque pra preencher"}</span>`;
   return `<button class="card" data-i="${esc(i.id)}"><div class="ph"><img class="${picCls(i)}" alt="${esc(i.name)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" loading="lazy">${tag}</div><div class="tx"><b>${esc(ready(i)?i.name:"Peça nova")}</b>${sub}</div></button>`;
 }
 function wireCards(){}
@@ -819,13 +818,14 @@ $("txtAdd").onsubmit=async e=>{
 };
 async function addFiles(files){
   files=[...files].filter(f=>f.type.startsWith("image/"));if(!files.length)return;
+  let last=null;
   for(const f of files){
-    let img;try{img=await shrink(f)}catch(e){toast("Não consegui abrir uma das fotos");continue}
-    const id=uid();local[id]=img;recent.unshift(id);
-    try{hi[id]=await shrink(f,1400,.88)}catch(e){}
-    await putItem({id,name:"Peça nova",type:"",cat:"",color:"",warm:2,occ:[],img,at:Date.now(),status:"pending"});
-    refresh();classify(id);
+    let img;try{img=await shrink(f,900,.85)}catch(e){toast("Não consegui abrir uma das fotos");continue}
+    const id=uid();recent.unshift(id);last=id;
+    await putItem({id,name:"Peça nova",type:"",cat:"",color:"",warm:2,occ:[],img,orig:img,web:0,useOrig:true,manual:1,at:Date.now(),status:""});
   }
+  refresh();
+  if(last){openSheet(last);toast(files.length>1?"Preencha cada peça tocando nela":"Preencha os dados da peça")}
 }
 $("files").onchange=$("cam").onchange=e=>{addFiles(e.target.files);e.target.value=""};
 const drop=$("drop");
@@ -840,11 +840,11 @@ function renderCloset(){
   if(!state.items.length){$("jump").innerHTML="";$("closet").innerHTML=`<div class="empty"><b>Seu armário está vazio</b>Adicione fotos das suas roupas na aba Adicionar.<div class="row" style="justify-content:center;margin-top:14px"><button data-go>Adicionar roupas</button><button class="alt" data-demo>Ver com exemplos</button></div></div>`;$("closet").querySelector("[data-go]").onclick=()=>show("add");$("closet").querySelector("[data-demo]").onclick=loadDemo;return}
   const groups=[];
   const todo=state.items.filter(i=>!ready(i));
-  if(todo.length)groups.push(["todo","Para classificar",todo]);
+  if(todo.length)groups.push(["todo","Para preencher",todo]);
   TYPES.forEach(([k,l])=>{const g=state.items.filter(i=>ready(i)&&typeOf(i)===k);if(g.length)groups.push([k,l,g])});
   patch($("jump"),groups.map(([k,l,g])=>[k,`<button class="alt" data-j="${k}">${esc(l)}<b>${g.length}</b></button>`]));
   $("closet").querySelector(".empty")?.remove();
-  patch($("closet"),groups.map(([k,l])=>[k,`<div class="cat" id="g-${k}"><h3>${esc(l)} <small></small>${k==="todo"&&keys().g?`<button type="button" class="alt" data-allai>Analisar todas com IA</button>`:""}</h3><div class="grid"></div></div>`]));
+  patch($("closet"),groups.map(([k,l])=>[k,`<div class="cat" id="g-${k}"><h3>${esc(l)} <small></small></h3><div class="grid"></div></div>`]));
   groups.forEach(([k,l,g])=>{const el=$("g-"+k);el.querySelector("small").textContent=g.length;patch(el.querySelector(".grid"),g.map(i=>[i.id,card(i)]))});
 }
 
@@ -854,12 +854,12 @@ function openSheet(id){
   const it=state.items.find(i=>i.id===id);if(!it)return;sh=id;
   $("shImg").dataset.fb=it.web&&!it.useOrig?JSON.stringify([it.thumb,it.orig].filter(Boolean)):"[]";$("shImg").src=pic(it);$("shImg").className=picCls(it);$("shName").value=ready(it)?it.name:"";$("shBrand").value=it.brand||"";
   $("shHint").value="";$("shOrig").hidden=!it.web||!!it.textOnly;$("shOrig").textContent=it.useOrig?"Usar foto da internet":"Usar minha foto";
-  $("shWeb").hidden=!keys().s;$("shQ").value=it.q||[it.brand,it.name].filter(Boolean).join(" ");
+  $("shWeb").hidden=true;$("shQ").value=it.q||[it.brand,it.name].filter(Boolean).join(" ");
   $("shOpts").innerHTML=(it.opts||[]).map((o,k)=>`<button type="button" data-o="${k}" aria-pressed="${!it.useOrig&&o.u===it.img}" title="${esc(o.s)}"><img alt="Opção ${k+1}" src="${esc(o.t||o.u)}" referrerpolicy="no-referrer" loading="lazy"></button>`).join("");
   $("shOpts").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>choose(sh,+b.dataset.o));
   $("shType").value=typeOf(it)||"camiseta";$("shColor").value=it.color||"preto";
   setVal("shw",it.warm||2);setVal("sho",it.occ||[]);
-  $("shAi").hidden=!keys().g;$("sheet").hidden=false;
+  $("shAi").hidden=true;$("sheet").hidden=false;
 }
 $("shClose").onclick=()=>$("sheet").hidden=true;
 /* trocar a foto da peça por outra da galeria */
@@ -879,13 +879,13 @@ $("shSave").onclick=async()=>{
   let n={...it,type:ty[0],cat:ty[2],color:$("shColor").value,warm:+val("shw")||2,occ:vals("sho"),brand:$("shBrand").value.trim(),name:$("shName").value.trim()||`${ty[1].split(" ")[0]} ${$("shColor").value}`,status:"",err:"",pick:0};
   await putItem(n);refresh();
   const changed=n.brand!==(it.brand||"")||n.name!==it.name;
-  if((changed||!n.web)&&keys().s&&!n.manual){toast("Peça atualizada. Buscando a foto certa…");
+  if(false){
     const q=[n.brand&&!norm(n.name).includes(norm(n.brand))?n.brand:"",n.name,n.tone||n.color].filter(Boolean).join(" ");
     n=await withWeb({...n,orig:n.orig||n.img,model:changed?"":n.model,hint:changed?[n.brand,n.name].join(" "):n.hint},q);if(n.opts?.length&&changed&&!n.checked)n=await refine(n,[n.brand,n.name].join(" "));
     await putItem(n);refresh()}else toast("Peça atualizada");
 };
 $("shOrig").onclick=async()=>{const it=state.items.find(i=>i.id===sh);if(!it)return;const n=await putItem({...it,useOrig:!it.useOrig});openSheet(n.id);refresh()};
-$("shBase").onclick=()=>{const it=state.items.find(i=>i.id===sh);if(!it||!ready(it))return toast("Classifique a peça primeiro");if(it.cat==="acc"||it.cat==="perf")return toast("Escolha uma roupa ou calçado");$("sheet").hidden=true;show("looks");setBase(it.id)};
+$("shBase").onclick=()=>{const it=state.items.find(i=>i.id===sh);if(!it||!ready(it))return toast("Salve os dados da peça primeiro");if(it.cat==="acc"||it.cat==="perf")return toast("Escolha uma roupa ou calçado");$("sheet").hidden=true;show("looks");setBase(it.id)};
 $("shAi").onclick=()=>{$("sheet").hidden=true;classify(sh,$("shHint").value.trim());toast("Analisando de novo…")};
 $("shHintF").onsubmit=e=>{e.preventDefault();const h=$("shHint").value.trim();if(!h)return $("shHint").focus();if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");$("sheet").hidden=true;classify(sh,h);toast("Buscando e preenchendo…")};
 $("shDel").onclick=async()=>{if(!(await ask("Excluir essa peça do armário?")))return;$("sheet").hidden=true;await delItem(sh);recent=recent.filter(x=>x!==sh);refresh();toast("Peça excluída")};
@@ -1044,7 +1044,7 @@ function rankPerf(occ,t,cond){return state.items.filter(i=>i.cat==="perf"&&ready
 const famTxt=p=>[p.fam,p.notes].filter(Boolean).join(" · ");
 function showPerf(){
   const {occ,t,cond}=ctx();const r=rankPerf(occ,t,cond);const box=$("perfBox");
-  if(!r.length){box.innerHTML=`<div class="perfCard"><b>Você ainda não tem perfumes no armário.</b><small>Na aba Adicionar, tire foto do frasco ou escolha da galeria: a IA reconhece o perfume e as notas.</small></div>`;box.hidden=false;return}
+  if(!r.length){box.innerHTML=`<div class="perfCard"><b>Você ainda não tem perfumes no armário.</b><small>Na aba Adicionar, coloque a foto do frasco e escolha a categoria Perfumes.</small></div>`;box.hidden=false;return}
   const [a,b]=r,bad=r.length>2&&r.at(-1).s<a.s-4?r.at(-1):null;
   const img=p=>`<div class="ph"><img class="${picCls(p)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" alt=""></div>`;
   box.innerHTML=`<div class="perfCard"><span class="hero-tag">Perfume de hoje · ${esc(occName(occ))}, ${t}°C</span><div class="perfTop">${img(a.i)}<div><b>${esc(a.i.name)}</b><small>${famChip(a.i)} ${esc(a.i.notes||"")}</small><p>${esc(a.why?a.why[0].toUpperCase()+a.why.slice(1)+".":"É o que melhor combina com hoje.")} Use ${a.sprays} borrifada${a.sprays>1?"s":""}.</p></div></div>${b?`<div class="perfAlt">${img(b.i)}<div><small>2ª opção ${famChip(b.i)}</small><b>${esc(b.i.name)}</b></div></div>`:""}${bad?`<div class="perfAlt bad">${img(bad.i)}<div><small>Evite hoje ${famChip(bad.i)}</small><b>${esc(bad.i.name)}</b></div></div>`:""}</div>`;
@@ -1397,7 +1397,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18b";
+const VER="2026-12-18c";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
