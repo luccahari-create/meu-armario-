@@ -258,6 +258,11 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
       <label class="btn" for="cam" style="display:inline-flex;align-items:center;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Tirar foto agora</label>
     </div>
   </div>
+  <div class="row" style="justify-content:center;margin-top:12px">
+    <label class="btn alt" for="perfFile" style="display:inline-flex;align-items:center">Adicionar perfume</label>
+  </div>
+  <p style="text-align:center;color:var(--soft);font-size:13px;margin:6px 0 0">Só a foto do frasco: a IA reconhece o perfume, a família e as notas.</p>
+  <input type="file" id="perfFile" accept="image/*" multiple hidden>
   <form class="ask" id="txtAdd" hidden style="display:none">
     <input id="txtIn" placeholder="Ou escreva a peça: ex. polo Lacoste azul" aria-label="Escreva a peça" enterkeyhint="send">
   </form>
@@ -827,6 +832,24 @@ async function addFiles(files){
   refresh();
   if(last){openSheet(last);toast(files.length>1?"Preencha cada peça tocando nela":"Preencha os dados da peça")}
 }
+/* perfume: só a foto, a IA preenche nome, família, notas e intensidade (a foto continua a sua) */
+async function addPerfumes(files){
+  files=[...files].filter(f=>f.type.startsWith("image/"));if(!files.length)return;
+  if(!keys().g)return toast("Coloque a chave do Gemini nas configurações");
+  for(const f of files){
+    let img,big;try{img=await shrink(f,900,.85);big=await shrink(f,1400,.88)}catch(e){toast("Não consegui abrir uma das fotos");continue}
+    const id=uid();recent.unshift(id);
+    await putItem({id,name:"Perfume novo",type:"perfume",cat:"",color:"",warm:2,occ:[],img,orig:img,web:0,useOrig:true,manual:1,at:Date.now(),status:"pending"});refresh();
+    let t=null,err=null;
+    for(let k=0;k<2&&!t;k++){try{t=await autoTag(big,"um perfume (frasco de perfume)")}catch(e){err=e;if(e?.code==="nokey"||e?.code==="badkey")break;await wait(e?.code==="rate_limited"?30000:1500)}}
+    const cur=state.items.find(i=>i.id===id);if(!cur)continue;
+    if(!t){await putItem({...cur,status:"",err:""});refresh();toast("Não reconheci esse perfume. Toque nele e preencha");continue}
+    const {q,...tags}=t;
+    await putItem({...cur,...tags,type:"perfume",cat:"perf",color:tags.color||"cinza",status:"",err:""});refresh();
+    toast("Perfume adicionado: "+(tags.name||""));
+  }
+}
+$("perfFile").onchange=e=>{addPerfumes(e.target.files);e.target.value=""};
 $("files").onchange=$("cam").onchange=e=>{addFiles(e.target.files);e.target.value=""};
 const drop=$("drop");
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
@@ -1044,7 +1067,7 @@ function rankPerf(occ,t,cond){return state.items.filter(i=>i.cat==="perf"&&ready
 const famTxt=p=>[p.fam,p.notes].filter(Boolean).join(" · ");
 function showPerf(){
   const {occ,t,cond}=ctx();const r=rankPerf(occ,t,cond);const box=$("perfBox");
-  if(!r.length){box.innerHTML=`<div class="perfCard"><b>Você ainda não tem perfumes no armário.</b><small>Na aba Adicionar, coloque a foto do frasco e escolha a categoria Perfumes.</small></div>`;box.hidden=false;return}
+  if(!r.length){box.innerHTML=`<div class="perfCard"><b>Você ainda não tem perfumes no armário.</b><small>Na aba Adicionar, toque em Adicionar perfume e mande só a foto do frasco.</small></div>`;box.hidden=false;return}
   const [a,b]=r,bad=r.length>2&&r.at(-1).s<a.s-4?r.at(-1):null;
   const img=p=>`<div class="ph"><img class="${picCls(p)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" alt=""></div>`;
   box.innerHTML=`<div class="perfCard"><span class="hero-tag">Perfume de hoje · ${esc(occName(occ))}, ${t}°C</span><div class="perfTop">${img(a.i)}<div><b>${esc(a.i.name)}</b><small>${famChip(a.i)} ${esc(a.i.notes||"")}</small><p>${esc(a.why?a.why[0].toUpperCase()+a.why.slice(1)+".":"É o que melhor combina com hoje.")} Use ${a.sprays} borrifada${a.sprays>1?"s":""}.</p></div></div>${b?`<div class="perfAlt">${img(b.i)}<div><small>2ª opção ${famChip(b.i)}</small><b>${esc(b.i.name)}</b></div></div>`:""}${bad?`<div class="perfAlt bad">${img(bad.i)}<div><small>Evite hoje ${famChip(bad.i)}</small><b>${esc(bad.i.name)}</b></div></div>`:""}</div>`;
@@ -1397,7 +1420,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18c";
+const VER="2026-12-18d";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
