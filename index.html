@@ -260,6 +260,43 @@ body,button,input,select,textarea,nav button{font-family:Outfit,system-ui,sans-s
 nav{background:var(--bg)!important}
 nav button{background:var(--card)!important;box-shadow:none!important;border-radius:999px!important}
 nav button[aria-selected=true]{background:#2f4a3c!important;color:#fff!important;box-shadow:none!important}
+
+/* ===== layout Lookbook: app todo ===== */
+.top{padding-bottom:16px!important}
+.top h1{font-size:24px!important}
+main>section{padding-top:20px!important}
+.secT{font-size:21px;font-weight:700;margin:0 2px 12px;letter-spacing:-.01em}
+.addTitle{display:none}
+.addGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.addTile{background:var(--card);border-radius:28px;padding:16px 14px 14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;border:0!important;min-height:0!important;text-align:left}
+.addTile svg,.sugTile svg{width:40px;height:40px;padding:8px;border-radius:14px;background:var(--greenSoft);stroke:var(--green);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.addTile b{font-size:19px;font-weight:700;margin-top:4px}
+.addTile small{color:var(--soft);font-size:13px;line-height:1.3;flex:1;margin-bottom:4px}
+.addTile .btn{display:flex!important;justify-content:center;align-items:center;min-height:44px!important;font-size:15px!important;border-radius:999px!important;margin:0!important}
+.addTile .btn.alt{background:var(--sf)!important;color:var(--ink)!important;box-shadow:none!important}
+.addTile.over{outline:2px dashed var(--green)}
+.sugTile{background:var(--card)!important;color:var(--ink)!important;border-radius:28px!important;padding:16px 14px!important;display:flex!important;flex-direction:column;align-items:flex-start!important;gap:12px;text-align:left;font-size:16px!important;font-weight:600!important;min-height:120px!important;box-shadow:none!important;line-height:1.25}
+.sug .sugTx:empty{display:none}
+.note{border-radius:24px!important;background:var(--card)!important;border:0!important}
+#t-looks .ctl{background:var(--card)!important;border-radius:28px!important;box-shadow:none!important;padding:16px!important;gap:14px!important}
+#occPick,#condPick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+#occPick::-webkit-scrollbar,#condPick::-webkit-scrollbar{display:none}
+#occPick>*,#condPick>*{flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
+.addTile.drop svg{width:40px!important;height:40px!important;padding:8px!important;margin:0!important;border-radius:14px!important;background:var(--greenSoft)!important;stroke:var(--green)!important;fill:none!important;display:block!important}
+.addTile.drop{padding:16px 14px 14px!important}
+#gps{min-height:28px!important;padding:2px 10px!important;font-size:12px!important;margin-left:6px;border-radius:999px!important}
+.wx b{font-size:34px!important;font-weight:700!important;letter-spacing:-.02em}
+.genBig{width:100%;margin-top:14px!important;min-height:60px!important;font-size:18px!important;border-radius:999px!important;background:#2f4a3c!important;color:#fff!important}
+#t-looks .lookbar{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#t-looks .lookbar button{margin:0!important;min-height:52px!important;font-size:16px!important;border-radius:999px!important;background:var(--card)!important;color:var(--ink)!important;box-shadow:none!important;border:0!important;width:100%}
+#t-looks .lookbar button.on{background:var(--greenSoft)!important;color:var(--greenInk)!important}
+.looks{gap:14px!important}
+.sheet>div{border-radius:32px 32px 0 0!important;background:var(--bg)!important}
+#sheet>div>.row:first-child{flex-direction:column!important;align-items:stretch!important}
+#sheet>div>.row:first-child>div:first-child{display:flex;flex-direction:column;align-items:center}
+#sheet>div>.row:first-child .ph{width:62%!important;max-width:260px;background:var(--card)!important;border-radius:28px!important}
+#sheet input,#sheet select,#cfg input{border-radius:16px!important;background:var(--card)!important}
+.fold,.cfgq>*{border-radius:24px!important}
 </style>
 </head>
 <body>
@@ -279,18 +316,20 @@ nav button[aria-selected=true]{background:#2f4a3c!important;color:#fff!important
 <section id="t-add" hidden style="padding-top:18px">
   <p hidden id="addLead">Não precisa tirar foto na hora: dá pra usar fotos que já estão na sua galeria, várias de uma vez. A IA reconhece a peça e a marca e busca na internet a foto da loja pra colocar no seu armário.</p>
   <div class="note" id="keyNote" hidden>Pra montar looks e receber sugestões com IA, coloque sua chave grátis nas configurações.<br><button type="button" data-cfg>Abrir configurações</button></div>
-  <h3 class="addTitle">Adicione suas fotos</h3>
-  <div class="drop" id="drop">
-    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
-    <div class="row" style="justify-content:center;margin-top:6px">
-      <label class="btn" for="files" style="display:inline-flex;align-items:center">Escolher da galeria</label>
-      <label class="btn" for="cam" style="display:inline-flex;align-items:center;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Tirar foto agora</label>
+  <h3 class="secT">Adicionar ao armário</h3>
+  <div class="addGrid">
+    <div class="addTile drop" id="drop">
+      <svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2-2M12 6v2l9 7c.6.5.3 1.5-.5 1.5h-17c-.8 0-1.1-1-.5-1.5l9-7"/></svg>
+      <b>Roupa</b><small>Camiseta, calça, tênis, boné…</small>
+      <label class="btn" for="files">Galeria</label>
+      <label class="btn alt" for="cam">Câmera</label>
+    </div>
+    <div class="addTile">
+      <svg viewBox="0 0 24 24"><rect x="6" y="9" width="12" height="12" rx="3"/><path d="M10 9V6h4v3M9 4h6"/></svg>
+      <b>Perfume</b><small>Só a foto do frasco. A IA preenche o resto.</small>
+      <label class="btn" for="perfFile">Galeria</label>
     </div>
   </div>
-  <div class="row" style="justify-content:center;margin-top:12px">
-    <label class="btn alt" for="perfFile" style="display:inline-flex;align-items:center">Adicionar perfume</label>
-  </div>
-  <p style="text-align:center;color:var(--soft);font-size:13px;margin:6px 0 0">Só a foto do frasco: a IA reconhece o perfume, a família e as notas.</p>
   <input type="file" id="perfFile" accept="image/*" multiple hidden>
   <form class="ask" id="txtAdd" hidden style="display:none">
     <input id="txtIn" placeholder="Ou escreva a peça: ex. polo Lacoste azul" aria-label="Escreva a peça" enterkeyhint="send">
@@ -301,18 +340,13 @@ nav button[aria-selected=true]{background:#2f4a3c!important;color:#fff!important
     <h3 style="font-size:18px;margin-bottom:10px">Adicionadas agora</h3>
     <div class="recs" id="recent"></div>
   </div>
-  <div class="sec sug">
-    <h3>Sugestões pro seu armário</h3>
-    <button id="sugBtn" type="button">Sugerir peças novas</button>
-    <p id="sugMsg" class="sugTx"></p>
-    <div id="sugList" class="sugList"></div>
+  <h3 class="secT" style="margin-top:28px">O que falta no armário</h3>
+  <div class="addGrid">
+    <button id="sugBtn" type="button" class="sugTile"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2-2M12 6v2l9 7c.6.5.3 1.5-.5 1.5h-17c-.8 0-1.1-1-.5-1.5l9-7"/></svg>Sugerir peças novas</button>
+    <button id="perfSugBtn" type="button" class="sugTile"><svg viewBox="0 0 24 24"><rect x="6" y="9" width="12" height="12" rx="3"/><path d="M10 9V6h4v3M9 4h6"/></svg>Sugerir perfumes novos</button>
   </div>
-  <div class="sec sug">
-    <h3>Perfumes novos pra sua coleção</h3>
-    <button id="perfSugBtn" type="button">Sugerir perfumes novos</button>
-    <p id="perfSugMsg" class="sugTx"></p>
-    <div id="perfSugList" class="sugList"></div>
-  </div>
+  <div class="sec sug" style="margin-top:8px"><p id="sugMsg" class="sugTx"></p><div id="sugList" class="sugList"></div></div>
+  <div class="sec sug" style="margin-top:8px"><p id="perfSugMsg" class="sugTx"></p><div id="perfSugList" class="sugList"></div></div>
 </section>
 
 <section id="t-closet" hidden>
@@ -331,17 +365,17 @@ nav button[aria-selected=true]{background:#2f4a3c!important;color:#fff!important
       <div class="chips" id="occPick"></div>
     </div>
     <div>
-      <span class="lbl">Clima <button class="ghost" id="gps" type="button" style="min-height:30px;padding:2px 10px;font-size:12px;margin-left:6px">Usar localização</button></span>
+      <span class="lbl">Clima <button class="ghost" id="gps" type="button">Usar minha localização</button></span>
       <div class="wx"><b id="tempLbl">24°C</b><input type="range" id="temp" min="0" max="40" value="24" aria-label="Temperatura em graus"></div>
       <div class="chips" id="condPick" style="margin-top:8px"></div>
       <p id="wxMsg" style="font-size:13px;color:var(--soft);margin-top:6px"></p>
     </div>
   </div>
+  <button id="gen" type="button" class="genBig">Montar looks</button>
   <div class="lookbar">
-    <button id="gen" type="button">Montar looks</button>
-    <button id="basePickBtn" type="button">Peça como base</button>
+    <button id="basePickBtn" type="button" class="alt">Peça como base</button>
+    <button id="perfBtn" type="button" class="alt">Perfume de hoje</button>
   </div>
-  <button id="perfBtn" type="button" class="alt">Perfume de hoje</button>
   <div id="perfBox" hidden></div>
   <div id="baseBox"></div>
   <p id="genMsg" style="color:var(--soft);font-size:14px;margin-top:8px"></p>
@@ -1490,7 +1524,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18i";
+const VER="2026-12-18j";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
