@@ -980,6 +980,8 @@ function score(parts,t,cond,occ){
   if(cond==="chuva"&&parts.some(p=>p.cat==="outer"))s+=1.5;
   return s+Math.random()*1.2;
 }
+/* moletom/suéter é camada: vai sempre por cima de camiseta, polo ou camisa */
+const isLayer=p=>p.cat==="top"&&typeOf(p)==="moletom";
 /* looks só com roupas: cima + baixo (ou vestido) + calçado, casaco só quando o clima pede */
 function build(occ,t,cond,want=4,relax=false){
   const P=Object.fromEntries(CATS.map(([c])=>[c,relax?state.items.filter(i=>i.cat===c&&ready(i)):pool(c,occ,t,cond)]));const base=baseItem();
@@ -991,6 +993,7 @@ function build(occ,t,cond,want=4,relax=false){
   const out=[];
   for(let n=0;n<600;n++){
     const b=pick(bases);const parts=b==="tb"?[pick(P.top),pick(P.bottom)]:[pick(P.dress)];
+    if(b==="tb"&&isLayer(parts[0])){const inn=P.top.filter(i=>!isLayer(i));const inn2=inn.length?inn:state.items.filter(i=>i.cat==="top"&&ready(i)&&!isLayer(i));if(!inn2.length)continue;parts.push(pick(inn2))}
     if(P.outer.length&&(base?.cat==="outer"||needOuter||(maybeOuter&&Math.random()<.35)))parts.push(pick(P.outer));
     if(P.shoes.length)parts.push(pick(P.shoes));
     out.push({parts,s:score(parts,t,cond,occ)});
@@ -1015,6 +1018,7 @@ const STYLE=`ESTRUTURA
 - Um look é: parte de cima + parte de baixo (ou vestido) + calçado. Acessório (relógio, boné, bolsa, óculos, cinto...) é OPCIONAL: só coloque quando ele realmente melhora o look pra essa ocasião. Não é pra usar tudo do armário nem completar o look por completar: vários looks ficam melhores sem boné, sem relógio, sem nada.
 - No máximo 1 acessório de cada tipo. O acessório segue a cor e a formalidade do look: boné só em look casual, praia ou esportivo, e nem sempre.
 - Calçado: escolha o que a ocasião pede (sapato, mocassim, bota, sandália, chinelo, tênis). Não use tênis por padrão: varie o calçado entre os looks quando o armário tiver opções.
+- Moletom, suéter, cardigã e quarter zip NÃO são parte de cima sozinhos: vão sempre POR CIMA de uma camiseta, polo ou camisa. Quando usar um, coloque as DUAS peças no look (a de baixo e o moletom).
 - Casaco, jaqueta, suéter ou moletom por cima só com frio (abaixo de ~20°C), chuva ou vento. Acima de 26°C nada de peça de frio: camiseta, polo, regata ou camisa leve com bermuda, short, saia ou calça leve.
 
 TEORIA DE COR
@@ -1039,15 +1043,20 @@ const LOOKSCHEMA={type:"OBJECT",properties:{l:{type:"ARRAY",items:{type:"OBJECT"
 let lastAI=[];
 /* garante a estrutura: 1 peça por grupo, base completa, calçado, sem casaco no calor */
 function fixLook(parts,t,cond,occ){
-  const by={},acc={};parts.forEach(p=>{if(p.cat==="perf")return;if(p.cat==="acc"){if(!acc[typeOf(p)])acc[typeOf(p)]=p}else if(!by[p.cat])by[p.cat]=p});
+  const by={},acc={};let layer=null;parts.forEach(p=>{if(p.cat==="perf")return;if(p.cat==="acc"){if(!acc[typeOf(p)])acc[typeOf(p)]=p}else if(isLayer(p)){if(!layer)layer=p}else if(!by[p.cat])by[p.cat]=p});
   if(by.dress){delete by.top;delete by.bottom}
+  if(layer&&!by.dress){
+    if(t>=26&&layer.id!==baseId)layer=null;
+    else if(!by.top){const inn=pool("top",occ,t,cond).filter(i=>!isLayer(i));const inn2=inn.length?inn:state.items.filter(i=>i.cat==="top"&&ready(i)&&!isLayer(i));
+      if(!inn2.length)return null;by.top=inn2.map(x=>({x,s:score([x,layer,...Object.values(by)],t,cond,occ)})).sort((a,b)=>b.s-a.s)[0].x}
+  }
   if(!by.dress&&!(by.top&&by.bottom))return null;
   if(t>=26&&cond!=="chuva")delete by.outer;
   const core=Object.values(by).filter(p=>p.cat!=="shoes"&&p.cat!=="outer");
   if(t>=26&&core.some(p=>(p.warm===3||p.type==="moletom")&&p.id!==baseId))return null;
-  if(t<15&&!by.outer&&core.every(p=>p.warm===1))return null;
+  if(t<15&&!by.outer&&!layer&&core.every(p=>p.warm===1))return null;
   if(!by.shoes){const sh=pool("shoes",occ,t,cond);if(sh.length)by.shoes=sh.map(x=>({x,s:score([...Object.values(by),x],t,cond,occ)})).sort((a,b)=>b.s-a.s)[0].x}
-  return [...Object.values(by),...Object.values(acc)];
+  return [...(layer&&!by.dress?[layer]:[]),...Object.values(by),...Object.values(acc)];
 }
 /* ---------- perfumes: qual combina com a ocasião, o clima e a hora ---------- */
 const FRESH=/citric|aquat|aromat|verde|fresc|marin|fougere|lavanda/,WARMF=/amadeir|especia|orient|ambar|gourmand|doce|couro|baunilha|tabaco|oud/;
@@ -1085,7 +1094,7 @@ function showPerf(){
 }
 /* 5 looks bem diferentes; combinações parecidas viram "também combina" */
 const WANT=5;
-const sameKind=(a,b)=>a.cat===b.cat&&(a.cat!=="acc"||typeOf(a)===typeOf(b));
+const sameKind=(a,b)=>a.cat===b.cat&&(a.cat!=="acc"||typeOf(a)===typeOf(b))&&isLayer(a)===isLayer(b);
 function addAlt(alts,from,to){if(!from||!to||from.id===to.id||!sameKind(from,to))return;const a=alts[from.id]||(alts[from.id]=[]);if(!a.some(x=>x.id===to.id)&&a.length<4)a.push(to)}
 const diffOf=(a,b)=>a.parts.filter(p=>p.cat!=="acc"&&p.cat!=="perf"&&!b.parts.some(q=>q.id===p.id));
 /* completa o look com 1 acessório de cada tipo que combine, variando entre os looks */
@@ -1104,9 +1113,17 @@ function groupLooks(cands,t,cond,occ){
   const out=[];
   const tryAdd=o=>{
     o.alts=o.alts||{};
+    /* camiseta por baixo do moletom já usada em outro look: troca por outra livre */
+    const lay=o.parts.find(isLayer),inn=lay&&o.parts.find(p=>p.cat==="top"&&!isLayer(p));
+    if(inn&&inn.id!==baseId&&out.some(g=>g.parts.some(q=>q.id===inn.id))){
+      const free=state.items.filter(i=>ready(i)&&i.cat==="top"&&!isLayer(i)&&!out.some(g=>g.parts.some(q=>q.id===i.id)));
+      const best=free.map(x=>({x,s:score(o.parts.map(q=>q===inn?x:q),t,cond,occ)})).sort((a,b)=>b.s-a.s)[0];
+      if(best)o={...o,parts:o.parts.map(q=>q===inn?best.x:q)};
+    }
     for(const g of out){const d=diffOf(o,g),d2=diffOf(g,o);if(d.length<2&&d2.length<2){if(d.length===1){const from=g.parts.find(q=>q.cat===d[0].cat);if(from&&from.id!==baseId)addAlt(g.alts,from,d[0])}return}
       /* a mesma roupa (fora a base e o calçado) não aparece em dois looks */
-      if(o.parts.some(p=>p.id!==baseId&&p.cat!=="shoes"&&p.cat!=="acc"&&p.cat!=="perf"&&g.parts.some(q=>q.id===p.id)))return}
+      const under=x=>x.cat==="top"&&!isLayer(x)&&o.parts.some(isLayer)&&g.parts.some(isLayer);
+      if(o.parts.some(p=>p.id!==baseId&&p.cat!=="shoes"&&p.cat!=="acc"&&p.cat!=="perf"&&!under(p)&&g.parts.some(q=>q.id===p.id)))return}
     /* peça base é sempre o destaque; sem base, cada look tem um destaque diferente e ele não volta em outro look */
     const b=baseId&&o.parts.find(p=>p.id===baseId);
     if(b)o.hero=b;
@@ -1444,7 +1461,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18g";
+const VER="2026-12-18h";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
