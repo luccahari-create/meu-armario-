@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#103c47">
+<meta name="theme-color" content="#2f4a3c">
 <meta name="claude:search" content="Um armário digital pessoal em tela cheia com três abas: adicionar roupas por foto da galeria ou da câmera, ver todas as peças separadas por categoria e montar looks. A IA reconhece a roupa e a marca pela foto, busca a foto do produto na internet e preenche sozinha a categoria, a cor, o clima e as ocasiões de cada peça pela foto, e os looks são montados conforme a ocasião e o clima. Visual arredondado cor de porcelana com azul-marinho e verde, sincronizado entre celular e computador. Parecido com apps de guarda-roupa virtual e estilista pessoal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f1e7,#0b1a1e);--card:light-dark(#fffdf8,#12262b);--sf:light-dark(#ece4d4,#18323a);--sf2:light-dark(#e3d8c3,#1f3d46);
@@ -231,6 +231,35 @@ label.chip{font-size:16px;min-height:46px;padding:9px 18px}
 #micBtn{width:80px;height:80px;min-height:80px}
 .rec .card{grid-template-columns:110px minmax(0,1fr)}
 .top .stats{font-size:16px}
+
+/* ===== tema Lookbook ===== */
+:root{--bg:light-dark(#e7ebe6,#121815);--card:light-dark(#f6f7f4,#1b231f);--sf:light-dark(#dde3dc,#222c27);--sf2:light-dark(#d3d9d2,#2a3530);--ink:light-dark(#1f2a24,#e9efea);--soft:light-dark(#66716a,#9fb0a6);--line:light-dark(#d3d9d2,#2c3832);--navy:light-dark(#2f4a3c,#7fa892);--navyInk:light-dark(#ffffff,#10170f);--green:light-dark(#2f4a3c,#9cc3ad);--greenSoft:light-dark(#d7e3da,#223129);--greenInk:light-dark(#2f4a3c,#cfe3d6);--sh:none}
+html,body,.top{background:#2f4a3c!important;background-color:#2f4a3c!important}
+body,button,input,select,textarea,nav button{font-family:Outfit,system-ui,sans-serif!important}
+.top{border-radius:0 0 28px 28px}.top h1::before{background:#bcd3c3!important}
+.top .stats span{background:#4b6656!important;color:#eef4ef!important}.top .stats [data-go]:active{background:#5d7a69!important}
+#cfgBtn{background:#4b6656!important}
+#jump button{border-radius:999px!important;box-shadow:none!important;background:var(--card)!important}
+#closet .grid{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+#closet .card{display:block!important;padding:0!important;box-shadow:none!important;background:none!important;border-radius:20px!important}
+#closet .card .ph{aspect-ratio:1!important;border-radius:20px!important;background:var(--card)!important}
+#closet .card .tx{padding:5px 4px 0!important;text-align:center}#closet .card .tx b{font-size:12.5px!important;font-weight:500!important}#closet .card .tx span{display:none}
+.look{background:var(--card)!important;border-radius:32px!important;box-shadow:none!important}
+.look .pcs{display:flex!important;flex-direction:column;align-items:center;gap:0!important;padding:6px 0 30px}
+.look .pcs figure{width:58%;margin:0 0 -22px!important;position:relative}
+.look .pcs figure:nth-child(odd){transform:translateX(-17%)}.look .pcs figure:nth-child(even){transform:translateX(17%)}
+.look .pcs figure.c-acc,.look .pcs figure.c-perf{width:34%;margin-top:14px!important}
+.look .pcs figure .ph{background:none!important;box-shadow:none!important;aspect-ratio:1!important;border-radius:0!important}
+.look .pcs figure .ph img{mix-blend-mode:multiply}
+@media (prefers-color-scheme:dark){.look .pcs figure .ph img{mix-blend-mode:normal;border-radius:18px}}
+.look .pcs figure figcaption{position:absolute;bottom:46%;left:calc(100% - 34px);width:max-content;max-width:150px;background:var(--bg);color:var(--ink);border-radius:14px;padding:4px 10px;font-size:12.5px;line-height:1.25;white-space:normal;z-index:2}
+.look .pcs figure:nth-child(even) figcaption{left:auto;right:calc(100% - 34px)}
+.look .pcs figure.hero figcaption{background:#2f4a3c;color:#fff;font-weight:600}
+.look .pcs figure .orrow{position:absolute;top:calc(54% + 8px);left:calc(100% - 30px);z-index:2;margin:0!important}
+.look .pcs figure:nth-child(even) .orrow{left:auto;right:calc(100% - 30px)}
+nav{background:var(--bg)!important}
+nav button{background:var(--card)!important;box-shadow:none!important;border-radius:999px!important}
+nav button[aria-selected=true]{background:#2f4a3c!important;color:#fff!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -1237,7 +1266,7 @@ function lookCard(key,parts,title,extra,btn,sc,swap,hero,alts){
   const orr=p=>(alts?.[p.id]||[]).length?`<div class="orrow"><span>ou</span>${alts[p.id].slice(0,3).map(i=>`<button type="button" data-alt="${esc(i.id)}" data-from="${esc(p.id)}" aria-label="Trocar por ${esc(i.name)}"><img class="${picCls(i)}" src="${esc(pic(i))}" data-fb="${fb(i)}" referrerpolicy="no-referrer" alt="" loading="lazy"></button>`).join("")}</div>`:"";
   const anyAlt=parts.some(p=>(alts?.[p.id]||[]).length);
   const sw=swap&&typeof swap==="object"&&swap.from&&swap.to?`<button type="button" class="swapBtn" data-swk="1">Experimente: troque ${esc(swap.from.name)} por ${esc(swap.to.name)}${swap.p?`<small>${esc(swap.p)}</small>`:""}</button>`:(typeof swap==="string"&&swap?`<p class="swap">Dica: ${esc(swap)}</p>`:"");
-  return `<article class="look" data-lk="${key}"><div class="hd"><h3>${esc(title)}${sc?` <span class="sc">${sc}/10</span>`:""}</h3>${btn}</div>${hero?`<span class="hero-tag">Destaque: ${esc(shortType(hero))}</span>`:""}<div class="pcs">${sortP(parts).map(p=>`<figure data-fp="${esc(p.id)}" class="${hero&&hero.id===p.id?"hero":""}"><div class="ph"><img class="${picCls(p)}" alt="${esc(p.name)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>${esc(p.name)}</figcaption>${orr(p)}</figure>`).join("")}</div>${anyAlt?`<small class="orhint">Toque numa opção do "ou" pra trocar a peça no look.</small>`:""}${extra?`<p>${esc(extra)}</p>`:""}${sw}<div class="alts" hidden></div></article>`;
+  return `<article class="look" data-lk="${key}"><div class="hd"><h3>${esc(title)}${sc?` <span class="sc">${sc}/10</span>`:""}</h3>${btn}</div>${hero?`<span class="hero-tag">Destaque: ${esc(shortType(hero))}</span>`:""}<div class="pcs">${sortP(parts).map(p=>`<figure data-fp="${esc(p.id)}" class="c-${p.cat} ${hero&&hero.id===p.id?"hero":""}"><div class="ph"><img class="${picCls(p)}" alt="${esc(p.name)}" src="${esc(pic(p))}" data-fb="${fb(p)}" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>${esc(p.name)}</figcaption>${orr(p)}</figure>`).join("")}</div>${anyAlt?`<small class="orhint">Toque numa opção do "ou" pra trocar a peça no look.</small>`:""}${extra?`<p>${esc(extra)}</p>`:""}${sw}<div class="alts" hidden></div></article>`;
 }
 function showAlts(art,key,pid){
   const parts=shown[key],cur=parts.find(p=>p.id===pid);if(!cur)return;
@@ -1461,7 +1490,7 @@ function fitH(){
 }
 fitH();addEventListener("load",fitH);addEventListener("orientationchange",()=>setTimeout(fitH,300));setTimeout(fitH,600);
 /* atualização automática: ao abrir ou voltar pro app, confere se há versão nova e recarrega */
-const VER="2026-12-18h";
+const VER="2026-12-18i";
 async function checkUpdate(){
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});const m=(await r.text()).match(/const VER="([^"]+)"/);
     if(m&&m[1]!==VER&&sessionStorage.getItem("upd")!==m[1]){sessionStorage.setItem("upd",m[1]);location.replace(location.pathname+"?v="+m[1])}}catch(e){}
